@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}View Reports - Report Manager{% endblock %}
+
+{% block content %}
+<div class="view-page">
+    <h1>👀 View Reports</h1>
+    
+    <div class="filters">
+        <h3>🔍 Filter Reports</h3>
+        <form method="GET" action="/view" class="filter-form">
+            <div class="filter-group">
+                <label for="department">Department:</label>
+                <select name="department" id="department">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="employee">Employee Name:</label>
+                <input 
+                    type="text" 
+                    name="employee" 
+                    id="employee"
+                    placeholder="Search by name..."
+                    value="{{ selected_employee }}"
+                >
+            </div>
+
+            <div class="filter-group">
+                <label for="date">Date:</label>
+                <input 
+                    type="date" 
+                    name="date" 
+                    id="date"
+                    value="{{ selected_date }}"
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary">🔎 Search</button>
+            <a href="/view" class="btn btn-secondary">🔄 Reset</a>
+        </form>
+    </div>
+
+    <div class="reports-list">
+        <h3>Results ({{ reports.total }} reports found)</h3>
+        
+        {% if reports.items %}
+            <div class="reports-table">
+                <div class="table-header">
+                    <div class="col-employee">Employee</div>
+                    <div class="col-dept">Department</div>
+                    <div class="col-date">Date</div>
+                    <div class="col-preview">Preview</div>
+                    <div class="col-action">Action</div>
+                </div>
+
+                {% for report in reports.items %}
+                    <div class="table-row">
+                        <div class="col-employee">{{ report.employee_name }}</div>
+                        <div class="col-dept">
+                            <span class="dept-badge">{{ report.department }}</span>
+                        </div>
+                        <div class="col-date">{{ report.date_submitted.strftime('%Y-%m-%d %H:%M') }}</div>
+                        <div class="col-preview">
+                            {{ report.report_text[:50] }}...
+                        </div>
+                        <div class="col-action">
+                            <a href="/report/{{ report.id }}" class="btn btn-small">View</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if reports.pages > 1 %}
+                <div class="pagination">
+                    {% if reports.has_prev %}
+                        <a href="/view?page={{ reports.prev_num }}&department={{ selected_dept }}&employee={{ selected_employee }}&date={{ selected_date }}" class="btn btn-small">← Previous</a>
+                    {% endif %}
+
+                    <span class="page-info">Page {{ reports.page }} of {{ reports.pages }}</span>
+
+                    {% if reports.has_next %}
+                        <a href="/view?page={{ reports.next_num }}&department={{ selected_dept }}&employee={{ selected_employee }}&date={{ selected_date }}" class="btn btn-small">Next →</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="no-data">
+                <p>😕 No reports found matching your filters.</p>
+                <a href="/submit" class="btn btn-primary">Submit one now!</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.reports-table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 20px;
+}
+
+.table-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 2fr 1fr;
+    gap: 10px;
+    padding: 15px;
+    background: #f5f5f5;
+    font-weight: bold;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+
+.table-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 2fr 1fr;
+    gap: 10px;
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+    align-items: center;
+}
+
+.table-row:hover {
+    background: #f9f9f9;
+}
+
+.col-preview {
+    color: #666;
+    font-size: 0.9em;
+    word-break: break-word;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+}
+
+.page-info {
+    padding: 10px 15px;
+    background: #f5f5f5;
+    border-radius: 5px;
+}
+</style>
+{% endblock %}

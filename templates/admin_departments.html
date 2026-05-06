@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Departments - Report Manager{% endblock %}
+
+{% block content %}
+<div class="admin-page">
+    <h1>⚙️ Manage Departments</h1>
+    
+    <div class="admin-container">
+        <!-- Add New Department Form -->
+        <div class="admin-card">
+            <h2>➕ Add New Department</h2>
+            <form id="deptForm">
+                <div class="form-group">
+                    <label for="dept_name">Department Name *</label>
+                    <input 
+                        type="text" 
+                        id="dept_name" 
+                        placeholder="e.g., Sales, IT, HR"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="dept_desc">Description (Optional)</label>
+                    <textarea 
+                        id="dept_desc" 
+                        placeholder="Brief description of this department"
+                        rows="4"
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">➕ Add Department</button>
+            </form>
+
+            <div id="successMessage" class="alert alert-success" style="display: none; margin-top: 15px;">
+                ✅ Department added successfully!
+            </div>
+            <div id="errorMessage" class="alert alert-error" style="display: none; margin-top: 15px;"></div>
+        </div>
+
+        <!-- Existing Departments -->
+        <div class="admin-card">
+            <h2>📋 Existing Departments</h2>
+            
+            {% if departments %}
+                <div class="departments-table">
+                    {% for dept in departments %}
+                    <div class="dept-row" id="dept-{{ dept.id }}">
+                        <div class="dept-info">
+                            <h3>{{ dept.name }}</h3>
+                            <p>{{ dept.description if dept.description else 'No description' }}</p>
+                            <small>Added: {{ dept.created_at.strftime('%Y-%m-%d') }}</small>
+                        </div>
+                        <div class="dept-actions">
+                            <button class="btn btn-small" onclick="editDept({{ dept.id }}, '{{ dept.name }}', '{{ dept.description or '' }}')">✏️ Edit</button>
+                            <button class="btn btn-danger btn-small" onclick="deleteDept({{ dept.id }})">🗑️ Delete</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="no-data">
+                    <p>No departments created yet. Add one using the form above!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Edit Modal (Hidden until triggered) -->
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditModal()">&times;</span>
+            <h2>✏️ Edit Department</h2>
+            <form id="editForm">
+                <input type="hidden" id="editDeptId">
+                <div class="form-group">
+                    <label for="edit_name">Department Name</label>
+                    <input type="text" id="edit_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit_desc">Description</label>
+                    <textarea id="edit_desc" rows="4"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('deptForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = {
+        name: document.getElementById('dept_name').value,
+        description: document.getElementById('dept_desc').value
+    };
+
+    try {
+        const response = await fetch('/admin/departments', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            document.getElementById('successMessage').style.display = 'block';
+            document.getElementById('deptForm').reset();
+            setTimeout(() => {
+                location.reload();
+            }, 1000);
+        } else {
+            document.getElementById('errorMessage').textContent = '❌ Error: ' + data.error;
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = '❌ Error: ' + error;
+        document.getElementById('errorMessage').style.display = 'block';
+    }
+});
+
+// Edit Department
+function editDept(id, name, desc) {
+    document.getElementById('editDeptId').value = id;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_desc').value = desc;
+    document.getElementById('editModal').style.display = 'block';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').style.display = 'none';
+}
+
+document.getElementById('editForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const deptId = document.getElementById('editDeptId').value;
+    const formData = {
+        name: document.getElementById('edit_name').value,
+        description: document.getElementById('edit_desc').value
+    };
+
+    try {
+        const response = await fetch(`/admin/departments/${deptId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData)
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error updating department: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error: ' + error);
+    }
+});
+
+// Delete Department
+async function deleteDept(id) {
+    if (confirm('🗑️ Are you sure you want to delete this department?')) {
+        try {
+            const response = await fetch(`/admin/departments/${id}`, {
+                method: 'DELETE'
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                document.getElementById(`dept-${id}`).remove();
+                alert('✅ Department deleted');
+                location.reload();
+            } else {
+                alert('❌ Error: ' + data.error);
+            }
+        } catch (error) {
+            alert('❌ Error: ' + error);
+        }
+    }
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('editModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+
+<style>
+.admin-page {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.admin-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin-top: 30px;
+}
+
+.admin-card {
+    background: #f8f9fa;
+    padding: 25px;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.admin-card h2 {
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.departments-table {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.dept-row {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    border-left: 4px solid #667eea;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.dept-row h3 {
+    margin: 0 0 5px 0;
+    color: #333;
+}
+
+.dept-row p {
+    margin: 5px 0;
+    color: #666;
+    font-size: 0.9em;
+}
+
+.dept-row small {
+    color: #999;
+}
+
+.dept-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 5% auto;
+    padding: 30px;
+    border-radius: 8px;
+    width: 80%;
+    max-width: 500px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover {
+    color: #000;
+}
+
+.btn-danger {
+    background: #dc3545 !important;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c82333 !important;
+}
+
+@media (max-width: 768px) {
+    .admin-container {
+        grid-template-columns: 1fr;
+    }
+
+    .dept-row {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .dept-actions {
+        width: 100%;
+        margin-top: 15px;
+    }
+
+    .dept-actions button {
+        flex: 1;
+    }
+}
+</style>
+{% endblock %}

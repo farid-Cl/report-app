@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Report #{{ report.id }} - Report Manager{% endblock %}
+
+{% block content %}
+<div class="single-report">
+    <div class="report-header">
+        <h1>Report #{{ report.id }}</h1>
+        <a href="/view" class="btn btn-secondary">← Back to Reports</a>
+    </div>
+
+    <div class="report-info">
+        <div class="info-row">
+            <div class="info-label">Submitted By (Account):</div>
+            <div class="info-value">
+                <strong>{{ report.user.username }}</strong> ({{ report.user.full_name }})
+            </div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Employee:</div>
+            <div class="info-value">{{ report.employee_name }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Department:</div>
+            <div class="info-value">
+                <span class="dept-badge">{{ report.department }}</span>
+            </div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Submitted:</div>
+            <div class="info-value">{{ report.date_submitted.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Status:</div>
+            <div class="info-value">
+                <span class="status-badge">{{ report.status }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="report-content">
+        <h2>Report Content</h2>
+        <div class="report-text">
+            {{ report.report_text | replace('\n', '<br>') | safe }}
+        </div>
+    </div>
+
+    {% if report.images %}
+    <div class="report-images">
+        <h2>📸 Images</h2>
+        <div class="images-grid">
+            {% for image in report.images %}
+            <div class="image-item">
+                <img src="{{ url_for('uploaded_file', filename=image) }}" alt="Report image">
+                <a href="{{ url_for('uploaded_file', filename=image) }}" download class="btn btn-small">📥 Download</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="report-actions">
+        <button class="btn btn-primary" onclick="copyReport()">📋 Copy</button>
+        <a href="/export?department={{ report.department }}" class="btn btn-primary">📥 Export Department</a>
+        <button class="btn btn-danger" onclick="deleteReport({{ report.id }})">🗑️ Delete</button>
+    </div>
+</div>
+
+<style>
+.single-report {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    border-bottom: 2px solid #f0f0f0;
+    padding-bottom: 20px;
+}
+
+.report-info {
+    background: #f9f9f9;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 30px;
+}
+
+.info-row {
+    display: flex;
+    margin-bottom: 15px;
+    align-items: center;
+}
+
+.info-row:last-child {
+    margin-bottom: 0;
+}
+
+.info-label {
+    font-weight: bold;
+    width: 150px;
+    color: #555;
+}
+
+.info-value {
+    flex: 1;
+    color: #333;
+}
+
+.report-content {
+    margin-bottom: 30px;
+}
+
+.report-content h2 {
+    margin-bottom: 15px;
+    color: #333;
+}
+
+.report-text {
+    background: #fafafa;
+    padding: 20px;
+    border-left: 4px solid #007bff;
+    border-radius: 4px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    color: #333;
+}
+
+.report-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    padding-top: 20px;
+    border-top: 2px solid #f0f0f0;
+}
+
+.btn-danger {
+    background: #dc3545 !important;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c82333 !important;
+}
+
+.status-badge {
+    background: #28a745;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.9em;
+}
+</style>
+
+<script>
+function copyReport() {
+    const reportText = document.querySelector('.report-text').textContent;
+    navigator.clipboard.writeText(reportText).then(() => {
+        alert('✅ Report copied to clipboard!');
+    }).catch(() => {
+        alert('❌ Failed to copy');
+    });
+}
+
+function deleteReport(reportId) {
+    if (confirm('🗑️ Are you sure you want to delete this report?')) {
+        fetch(`/delete/${reportId}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('✅ Report deleted');
+                window.location.href = '/view';
+            } else {
+                alert('❌ Error: ' + data.error);
+            }
+        })
+        .catch(error => alert('❌ Error: ' + error));
+    }
+}
+</script>
+{% endblock %}

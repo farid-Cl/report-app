@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Report Manager{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h1>📋 Dashboard</h1>
+    
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-number">{{ total_reports }}</div>
+            <div class="stat-label">Total Reports</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ today_reports }}</div>
+            <div class="stat-label">Today's Reports</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ departments | length }}</div>
+            <div class="stat-label">Departments</div>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h2>Quick Actions</h2>
+        <div class="action-grid">
+            <a href="/submit" class="action-card">
+                <div class="action-icon">✍️</div>
+                <div class="action-title">Submit Report</div>
+                <div class="action-desc">Submit a new daily report</div>
+            </a>
+            <a href="/view" class="action-card">
+                <div class="action-icon">👀</div>
+                <div class="action-title">View Reports</div>
+                <div class="action-desc">Search and filter reports</div>
+            </a>
+            <a href="/export" class="action-card">
+                <div class="action-icon">📥</div>
+                <div class="action-title">Export Data</div>
+                <div class="action-desc">Download as CSV</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="departments">
+        <h2>Departments</h2>
+        <div class="dept-list">
+            {% if departments %}
+                {% for dept in departments %}
+                    <span class="dept-badge">{{ dept.name }}</span>
+                {% endfor %}
+            {% else %}
+                <p class="no-data">No departments yet. <a href="/admin/departments">Add one!</a></p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

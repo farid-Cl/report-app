@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Submit Report - Report Manager{% endblock %}
+
+{% block content %}
+<div class="submit-page">
+    <h1>✍️ Submit Daily Report</h1>
+    
+    <div class="form-container">
+        <form id="reportForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="employee_name">Employee Name *</label>
+                <input 
+                    type="text" 
+                    id="employee_name" 
+                    name="employee_name" 
+                    placeholder="Enter your name"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="department">Department *</label>
+                <select id="department" name="department" required>
+                    <option value="">Select Department</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept.name }}">{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="report_text">Daily Report *</label>
+                <textarea 
+                    id="report_text" 
+                    name="report_text" 
+                    placeholder="Enter your daily report here...&#10;- What did you accomplish?&#10;- What are you working on?&#10;- Any blockers or issues?"
+                    rows="10"
+                    required
+                ></textarea>
+                <div class="char-count">
+                    <span id="charCount">0</span> / 5000 characters
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="images">📸 Upload Images (Optional)</label>
+                <div class="image-upload-area">
+                    <input 
+                        type="file" 
+                        id="images" 
+                        name="images" 
+                        accept="image/*"
+                        multiple
+                    >
+                    <p class="upload-hint">Upload up to 5 images, 5MB each (JPG, PNG, GIF, WebP)</p>
+                    <div id="imagePreview" class="image-preview"></div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">📤 Submit Report</button>
+                <button type="reset" class="btn btn-secondary">🔄 Clear</button>
+            </div>
+        </form>
+
+        <div id="successMessage" class="alert alert-success" style="display: none;">
+            ✅ Report submitted successfully! <a href="/view">View all reports</a>
+        </div>
+        <div id="errorMessage" class="alert alert-error" style="display: none;"></div>
+    </div>
+
+    <div class="tips">
+        <h3>📝 Tips for a good report:</h3>
+        <ul>
+            <li>Be specific about what you accomplished</li>
+            <li>Mention any blockers or challenges</li>
+            <li>Include metrics or results if applicable</li>
+            <li>List what you'll work on next</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+// Image preview
+document.getElementById('images').addEventListener('change', function() {
+    const preview = document.getElementById('imagePreview');
+    preview.innerHTML = '';
+    
+    for (let file of this.files) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.style.maxWidth = '100px';
+            img.style.margin = '10px';
+            img.style.borderRadius = '5px';
+            preview.appendChild(img);
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Character counter
+document.getElementById('report_text').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length;
+});
+
+// Form submission with file upload
+document.getElementById('reportForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    formData.append('employee_name', document.getElementById('employee_name').value);
+    formData.append('department', document.getElementById('department').value);
+    formData.append('report_text', document.getElementById('report_text').value);
+    
+    // Add images
+    const imageFiles = document.getElementById('images').files;
+    for (let file of imageFiles) {
+        formData.append('images', file);
+    }
+
+    try {
+        const response = await fetch('/submit', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            document.getElementById('successMessage').style.display = 'block';
+            document.getElementById('reportForm').reset();
+            document.getElementById('charCount').textContent = '0';
+            document.getElementById('imagePreview').innerHTML = '';
+            setTimeout(() => {
+                document.getElementById('successMessage').style.display = 'none';
+            }, 5000);
+        } else {
+            document.getElementById('errorMessage').textContent = '❌ Error: ' + data.error;
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    } catch (error) {
+        document.getElementById('errorMessage').textContent = '❌ Error submitting report: ' + error;
+        document.getElementById('errorMessage').style.display = 'block';
+    }
+});
+</script>
+{% endblock %}

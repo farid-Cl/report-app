@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Daily Report Manager{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">📊 Report Manager</div>
+            <ul class="nav-links">
+                <li><a href="/">Dashboard</a></li>
+                {% if current_user.has_permission('submit_report') %}
+                <li><a href="/submit" class="btn-submit">+ Submit Report</a></li>
+                {% endif %}
+                {% if current_user.has_permission('view_all_reports') or current_user.has_permission('view_own_reports') %}
+                <li><a href="/view">View Reports</a></li>
+                {% endif %}
+                {% if current_user.has_permission('view_analytics') %}
+                <li><a href="/analytics">📈 Analytics</a></li>
+                {% endif %}
+                {% if current_user.has_permission('view_all_reports') %}
+                <li><a href="/audit-log">📋 Audit Log</a></li>
+                {% endif %}
+                {% if current_user.has_permission('manage_departments') %}
+                <li><a href="/admin/departments">⚙️ Departments</a></li>
+                {% endif %}
+                {% if current_user.has_permission('export_data') %}
+                <li><a href="/export">📥 Export CSV</a></li>
+                {% endif %}
+                {% if current_user.has_permission('manage_users') %}
+                <li><a href="/admin/users">👥 Users</a></li>
+                {% endif %}
+                {% if current_user.is_authenticated %}
+                <li class="user-menu">
+                    <span class="user-name">👤 {{ current_user.full_name or current_user.username }} 
+                        <span class="role-badge">{{ current_user.role.upper() }}</span>
+                    </span>
+                    <a href="/logout" class="btn-logout">🚪 Logout</a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                        <button class="close-alert">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Daily Report Manager | Running on Railway ☁️</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
